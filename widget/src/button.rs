@@ -16,6 +16,7 @@
 //!     button("Press me!").on_press(Message::ButtonPressed)
 //! }
 //! ```
+use crate::core::Point;
 use crate::core::border::{self, Border};
 use crate::core::layout;
 use crate::core::mouse;
@@ -85,13 +86,15 @@ where
 enum OnPress<'a, Message> {
     Direct(Message),
     Closure(Box<dyn Fn() -> Message + 'a>),
+    ClosureWithPoint(Box<dyn Fn(Point) -> Message + 'a>),
 }
 
 impl<Message: Clone> OnPress<'_, Message> {
-    fn get(&self) -> Message {
+    fn get(&self, point: Point) -> Message {
         match self {
             OnPress::Direct(message) => message.clone(),
             OnPress::Closure(f) => f(),
+            OnPress::ClosureWithPoint(f) => f(point),
         }
     }
 }
@@ -137,6 +140,17 @@ where
     /// Unless `on_press` is called, the [`Button`] will be disabled.
     pub fn on_press(mut self, on_press: Message) -> Self {
         self.on_press = Some(OnPress::Direct(on_press));
+        self
+    }
+
+    /// Sets the message that will be produced when the [`Button`] is pressed.
+    ///
+    /// It will call closure by providing mouse point when button is released
+    pub fn on_press_with_point(
+        mut self,
+        on_press_with_point: impl Fn(Point) -> Message + 'a,
+    ) -> Self {
+        self.on_press = Some(OnPress::ClosureWithPoint(Box::new(on_press_with_point)));
         self
     }
 
@@ -326,7 +340,14 @@ where
                         let bounds = layout.bounds();
 
                         if cursor.is_over(bounds) {
-                            shell.publish(on_press.get());
+                            let cursor_point = match event {
+                                Event::Touch(touch::Event::FingerLifted {
+                                    id: _,
+                                    position: point,
+                                }) => *point,
+                                _ => cursor.position().unwrap(),
+                            };
+                            shell.publish(on_press.get(cursor_point));
                         }
                     }
                 }
