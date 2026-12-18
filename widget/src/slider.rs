@@ -325,8 +325,9 @@ where
                     self.step
                 };
 
-                let steps = (value.as_() / step).round();
-                let new_value = step * (steps + 1.0);
+                let start = (*self.range.start()).as_();
+                let steps = ((value.as_() - start) / step).round();
+                let new_value = start + step * (steps + 1.0);
 
                 if new_value > (*self.range.end()).as_() {
                     return Some(*self.range.end());
@@ -342,8 +343,9 @@ where
                     self.step
                 };
 
-                let steps = (value.as_() / step).round();
-                let new_value = step * (steps - 1.0);
+                let start = (*self.range.start()).as_();
+                let steps = ((value.as_() - start) / step).round();
+                let new_value = start + step * (steps - 1.0);
 
                 if new_value < (*self.range.start()).as_() {
                     return Some(*self.range.start());
