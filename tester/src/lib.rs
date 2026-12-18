@@ -851,7 +851,9 @@ where
                                     slider::Status::Active | slider::Status::Dragged => {
                                         palette.background.strongest.color
                                     }
-                                    slider::Status::Hovered => palette.background.stronger.color,
+                                    slider::Status::Hovered | slider::Status::HoveredOnHandle => {
+                                        palette.background.stronger.color
+                                    }
                                 }
                                 .into(),
                                 Color::TRANSPARENT.into(),

@@ -438,7 +438,32 @@ where
         let current_status = if state.is_dragging {
             Status::Dragged
         } else if cursor.is_over(layout.bounds()) {
-            Status::Hovered
+            let bounds = layout.bounds();
+            let value = self.value.as_() as f32;
+            let (range_start, range_end) = {
+                let (start, end) = self.range.clone().into_inner();
+
+                (start.as_() as f32, end.as_() as f32)
+            };
+
+            let offset = if range_start >= range_end {
+                0.0
+            } else {
+                (bounds.width - self.handle_width) * (value - range_start)
+                    / (range_end - range_start)
+            };
+
+            let handle_bounds = Rectangle {
+                x: bounds.x + offset,
+                y: bounds.y + bounds.height / 2.0 - self.handle_height / 2.0,
+                height: self.handle_height,
+                width: self.handle_width,
+            };
+            if cursor.is_over(handle_bounds) {
+                Status::HoveredOnHandle
+            } else {
+                Status::Hovered
+            }
         } else {
             Status::Active
         };
@@ -582,9 +607,11 @@ struct State {
 pub enum Status {
     /// The [`Slider`] can be interacted with.
     Active,
-    /// The [`Slider`] is being hovered.
+    /// The whole [`Slider`] is being hovered.
     Hovered,
-    /// The [`Slider`] is being dragged.
+    /// The [`Handle`] is being hovered.
+    HoveredOnHandle,
+    /// The [`Handle`] is being dragged.
     Dragged,
 }
 
@@ -682,7 +709,7 @@ pub fn default(theme: &Theme, status: Status) -> Style {
 
     let color = match status {
         Status::Active => palette.primary.base.color,
-        Status::Hovered => palette.primary.strong.color,
+        Status::Hovered | Status::HoveredOnHandle => palette.primary.strong.color,
         Status::Dragged => palette.primary.weak.color,
     };
 
